@@ -87,6 +87,23 @@ body.nolabels #labels{display:none}
     <p class="meta" id="cardM">حوالي 120 مقعداً · مبنى واحد أساسي والباقي عريش وسعف</p>
     <p id="cardP">نفس الأرض ونفس التوزيع، لكن بأبسط المواد: مطبخ طابوق صغير، عريش كبير من جذوع النخل والسعف، كراسي القهوة الزرقاء، دكات وحصير، شبة نار وتنور في الهواء الطلق. اضغط على أي رقم لزيارة ذلك الجزء.</p>
   </div>
+<style>
+.tour{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 12px}
+.tbtn{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.tbtn.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);padding:10px 18px;font-size:15px}
+#tProg{font-size:12.5px;font-weight:600;background:var(--panel);border-radius:999px;padding:4px 10px;font-variant-numeric:tabular-nums}
+#tNote{flex-basis:100%;font-size:12px;background:var(--panel);border-radius:8px;padding:4px 10px;max-width:520px}
+body.touring .chips{display:none}
+</style>
+  <div class="tour" id="tour">
+    <button class="tbtn go" id="tStart">▶ ابدأ الجولة الصوتية</button>
+    <button class="tbtn" id="tPrev" hidden>السابق</button>
+    <button class="tbtn" id="tPause" hidden>إيقاف مؤقت</button>
+    <button class="tbtn" id="tNext" hidden>التالي</button>
+    <button class="tbtn" id="tStop" hidden>إنهاء</button>
+    <span id="tProg" hidden></span>
+    <span id="tNote" hidden>لا يوجد صوت عربي على هذا الجهاز، فالجولة تُعرض مكتوبة.</span>
+  </div>
   <div class="chips" id="chips"></div>
 </div>
 
@@ -496,6 +513,52 @@ document.getElementById('btnClose').onclick=()=>sheet.classList.remove('open');
 sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.remove('open');});
 addEventListener('keydown',e=>{if(e.key==='Escape')sheet.classList.remove('open');});
 
+
+/* ---------- guided voice tour ---------- */
+(function(){
+  const TXT={"introT": "جولة في النسخة الشعبية", "introM": "جولة صوتية · حوالي أربع دقائق", "intro": "أهلاً بكم في جولة في النسخة الشعبية من مشروع مطعم المزرعة. الأرض في البحرين ومساحتها حوالي ألف ومئة متر مربع، وتحيط بها البيوت والمزارع. الفكرة قهوة شعبية وسط مزرعة مثل جلسات زمان أول، بأقل بناء ممكن. الجو يأتي من السعف والنخل والرمل والنار والتنور، وليس من التشطيبات الغالية. لنبدأ الجولة من المدخل.", "outroT": "القهوة الشعبية في المساء", "outroM": "حوالي 120 مقعداً · مبنى واحد أساسي", "outro": "وهكذا يبدو المكان في المساء، بحبال الإضاءة تحت العريش ونور شبة النار. في المجموع حوالي مئة وعشرين مقعداً، ومبنى أساسي واحد هو المطبخ، والباقي عريش وسعف يمكن تنفيذه بسرعة وبتكلفة قليلة. شكراً لكم على الجولة، ويمكنكم الآن تدوير النموذج والضغط على أي رقم لمعرفة التفاصيل."};
+  const ORDER=['arrival','fountain','fire','pergola','arish','bread','kitchen','hall','roof','majlis','cabanas','huts','tree','play','garden','animals','wc','service'];
+  const steps=[{k:'intro'}].concat(ORDER.map(id=>Z.find(z=>z.id===id)).filter(Boolean).map(z=>({k:'zone',z:z})),[{k:'outro'}]);
+  const $=id=>document.getElementById(id), synth=window.speechSynthesis||null;
+  let voice=null,haveVoices=false,cur=0,tok=0,running=false,paused=false,textOnly=false,keep=[];
+  function pick(){if(!synth)return;const v=synth.getVoices();haveVoices=v.length>0;voice=v.find(x=>/^ar/i.test(x.lang))||null;}
+  pick();if(synth&&synth.addEventListener)synth.addEventListener('voiceschanged',pick);
+  function say(text,done){
+    const my=++tok;let finished=false,started=false,fb=false,n=0,t1,t2;
+    const fin=()=>{if(finished||my!==tok)return;finished=true;clearTimeout(t1);clearTimeout(t2);done();};
+    const timed=()=>{t1=setTimeout(fin,Math.max(6000,text.length*85));};
+    if(!synth||textOnly||(haveVoices&&!voice)){if(!textOnly&&running){textOnly=true;$('tNote').hidden=false;}timed();return;}
+    const fallback=()=>{if(fb||finished||my!==tok)return;fb=true;textOnly=true;$('tNote').hidden=false;try{synth.cancel();}catch(e){}timed();};
+    try{synth.cancel();}catch(e){}
+    const parts=(text.match(/[^.؟!]+[.؟!]?/g)||[text]).map(s=>s.trim()).filter(Boolean);keep=[];
+    parts.forEach(p=>{const u=new SpeechSynthesisUtterance(p);u.lang=voice?voice.lang:'ar-SA';if(voice)u.voice=voice;u.rate=0.95;
+      u.onstart=()=>{started=true;};
+      u.onend=()=>{if(my!==tok||fb)return;if(++n>=parts.length)fin();};
+      u.onerror=()=>{if(my!==tok||fb)return;if(!started)fallback();else if(++n>=parts.length)fin();};
+      keep.push(u);synth.speak(u);});
+    t2=setTimeout(()=>{if(my===tok&&!started)fallback();},3500);
+    t1=setTimeout(fin,text.length*260+15000);
+  }
+  function show(){[['tStart',!running],['tPrev',running],['tPause',running],['tNext',running],['tStop',running],['tProg',running]].forEach(a=>{$(a[0]).hidden=!a[1];});
+    document.body.classList.toggle('touring',running);$('tPause').textContent=paused?'متابعة':'إيقاف مؤقت';
+    $('tProg').textContent=(cur+1)+' / '+steps.length;}
+  function mood(e){if(evening!==e){evening=e;btnEve.setAttribute('aria-pressed',e);setMood();}}
+  function run(i){
+    cur=Math.max(0,Math.min(steps.length-1,i));paused=false;show();const s=steps[cur];let text;
+    if(s.k==='intro'){mood(false);goView('over');setCard(TXT.introT,TXT.introM,TXT.intro);text=TXT.intro;}
+    else if(s.k==='outro'){mood(true);goView('over');setCard(TXT.outroT,TXT.outroM,TXT.outro);text=TXT.outro;}
+    else{mood(false);selectZone(s.z);text=s.z.name+'. '+s.z.text;}
+    say(text,()=>{setTimeout(()=>{if(!running||paused)return;if(cur<steps.length-1)run(cur+1);else stop(true);},900);});
+  }
+  function stop(done){tok++;running=false;paused=false;try{synth&&synth.cancel();}catch(e){}$('tNote').hidden=true;show();
+    if(!done){mood(false);goView('over');}}
+  $('tStart').onclick=()=>{running=true;pick();run(0);};
+  $('tNext').onclick=()=>run(cur+1);
+  $('tPrev').onclick=()=>run(cur-1);
+  $('tStop').onclick=()=>stop(false);
+  $('tPause').onclick=()=>{if(paused){run(cur);}else{paused=true;tok++;try{synth&&synth.cancel();}catch(e){}show();}};
+  addEventListener('pagehide',()=>{try{synth&&synth.cancel();}catch(e){}});
+})();
 /* ---------- loop ---------- */
 let W=0,H=0;
 function resize(){W=stage.clientWidth;H=stage.clientHeight;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();}
