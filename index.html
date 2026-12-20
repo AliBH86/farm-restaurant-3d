@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مطعم المزرعة ثلاثي الأبعاد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: full-screen 3D scene, floating limewash panels, teal Bahraini-door accent */
+:root{
+  --bg:#dfe9e6; --panel:#fbfaf6; --ink:#1f2a27; --muted:#5d6b66; --line:#d9d6cb;
+  --accent:#0f7c77; --accent-ink:#ffffff; --date:#7a4a26;
+  --display:"Reem Kufi","Trebuchet MS",sans-serif; --body:"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141b1c; --panel:#1d2627; --ink:#eef1ec; --muted:#a3b0ab; --line:#33403f;
+  --accent:#3fb8ae; --accent-ink:#062422; --date:#d9a273; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141b1c; --panel:#1d2627; --ink:#eef1ec; --muted:#a3b0ab; --line:#33403f;
+  --accent:#3fb8ae; --accent-ink:#062422; --date:#d9a273; color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.6 var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;direction:ltr}
+.pin span,.dim{direction:rtl}
+.pin{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;transform:translate(-999px,-999px)}
+.pin b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 12px var(--body);box-shadow:0 1px 4px rgba(0,0,0,.35);border:2px solid #fff}
+.pin span{display:none;background:var(--panel);color:var(--ink);font-size:12px;font-weight:500;padding:2px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.pin.on b{background:var(--date);transform:scale(1.2)}
+.pin.on span{display:block}
+@media (min-width:860px){.pin span{display:block}}
+.dim{position:absolute;left:0;top:0;font:600 11px var(--body);font-variant-numeric:tabular-nums;color:#1f2a27;background:rgba(255,255,255,.82);padding:1px 6px;border-radius:3px;white-space:nowrap;transform:translate(-999px,-999px)}
+body.nolabels #labels{display:none}
+</style>
+<div id="stage"></div>
+<div id="labels"></div>
+
+<style>
+.top{position:fixed;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.title{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px 9px;box-shadow:0 2px 10px rgba(0,0,0,.12);min-width:0}
+.title h1{font:700 18px/1.15 var(--display);margin:0;text-wrap:balance}
+.title p{margin:2px 0 0;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.tools{pointer-events:auto;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:500;box-shadow:0 2px 8px rgba(0,0,0,.1);white-space:nowrap}
+.tool[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+</style>
+<div class="top">
+  <div class="title">
+    <h1>تصور مطعم المزرعة</h1>
+    <p>مساحة الأرض حوالي 1,110 م² · البحرين · اسحب للتدوير وقرّب بإصبعين</p>
+  </div>
+  <div class="tools">
+    <button class="tool" id="btnEve" aria-pressed="false">مسائي</button>
+    <button class="tool" id="btnLab" aria-pressed="true">الأرقام</button>
+    <button class="tool" id="btnBrief">ملخص التصميم</button>
+    <a class="tool" href="shaabi.html" style="text-decoration:none;color:inherit">النسخة الشعبية</a>
+  </div>
+</div>
+
+<style>
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:0 0 12px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.card{pointer-events:auto;margin:0 12px;background:var(--panel);border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:12px;padding:10px 14px;box-shadow:0 2px 12px rgba(0,0,0,.14);max-width:520px}
+.card h2{font:700 16px/1.2 var(--display);margin:0 0 2px}
+.card .meta{color:var(--date);font-size:12px;font-weight:600;margin:0 0 4px;font-variant-numeric:tabular-nums}
+.card p{margin:0;font-size:13.5px;color:var(--ink)}
+.chips{pointer-events:auto;display:flex;gap:6px;overflow-x:auto;padding:2px 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:500;box-shadow:0 1px 6px rgba(0,0,0,.1);white-space:nowrap}
+.chip i{font-style:normal;color:var(--accent);font-weight:600;margin-inline-end:5px}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip.on i{color:inherit}
+.chip.view{border-style:dashed}
+</style>
+<div class="bottom">
+  <div class="card" id="card" aria-live="polite">
+    <h2 id="cardT">بيت مزرعة بحوش داخلي للفطور</h2>
+    <p class="meta" id="cardM">حوالي 180 مقعداً في خمس جلسات · 6 مواقف سيارات</p>
+    <p id="cardP">يدخل الضيوف من بوابة تراثية إلى حوش مظلل بالنخيل. المطبخ والصالة الداخلية على الجهة اليمنى، ومجالس العائلات على اليسرى، والحديقة والحيوانات في الخلف. اضغط على أي رقم لزيارة ذلك الجزء.</p>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(10,20,18,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet.open{display:flex}
+.sheet .in{background:var(--panel);color:var(--ink);width:min(680px,100%);max-height:86%;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px 28px;box-sizing:border-box}
+@media (min-width:720px){.sheet{align-items:center}.sheet .in{border-radius:16px}}
+.sheet header{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-18px;background:var(--panel);padding:10px 0 8px;margin-top:-10px}
+.sheet h2{font:700 20px/1.2 var(--display);margin:0}
+.sheet h3{font:700 15px/1.2 var(--display);margin:18px 0 6px;color:var(--accent)}
+.sheet p,.sheet li{font-size:14px;max-width:65ch}
+.sheet ul{margin:0;padding-inline-start:18px;display:grid;gap:5px}
+.sheet table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.sheet th,.sheet td{text-align:start;padding-block:6px;padding-inline:0 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.sheet th{color:var(--muted);font-weight:600;font-size:12px}
+.sheet td.n,.sheet th.n{text-align:end;padding-inline-end:0;white-space:nowrap}
+.tw{overflow-x:auto}
+.close{background:none;border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:13px}
+.note{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:10px;padding:10px 12px;font-size:13.5px}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="briefT">
+  <div class="in">
+    <header><h2 id="briefT">ملخص التصميم</h2><button class="close" id="btnClose">إغلاق</button></header>
+    <p>بيت مزرعة أبيض منخفض على الطراز البحريني: جدران مطلية بالجص، عوارض خشبية، تظليل من سعف النخيل (العريش)، برج هواء (بادكير) كعلامة مميزة، وأبواب خشبية بلون أخضر مزرق. كل شيء يطل على حوش داخلي مزروع، فيحافظ الجيران على خصوصيتهم ويشعر الضيف أنه دخل بستاناً.</p>
+
+    <h3>المكونات والمساحات</h3>
+    <div class="tw"><table>
+      <thead><tr><th>الجزء</th><th class="n">المساحة</th><th class="n">المقاعد</th></tr></thead>
+      <tbody>
+        <tr><td>الصالة الداخلية المكيفة</td><td class="n">108 م²</td><td class="n">60</td></tr>
+        <tr><td>الحوش: مظلة السعف وطاولات النافورة</td><td class="n">80 م²</td><td class="n">48</td></tr>
+        <tr><td>جلسة السطح فوق الصالة (المرحلة الثانية)</td><td class="n">108 م²</td><td class="n">40</td></tr>
+        <tr><td>مجالس العائلات، 3 وحدات</td><td class="n">35 م²</td><td class="n">18</td></tr>
+        <tr><td>الليوان بمحاذاة الصالة</td><td class="n">22 م²</td><td class="n">12</td></tr>
+        <tr><td>المطبخ مع المخازن وغرفة العاملين</td><td class="n">72 م²</td><td class="n"></td></tr>
+        <tr><td>ركن الخبز الحي</td><td class="n">12 م²</td><td class="n"></td></tr>
+        <tr><td>ساحة الخدمات</td><td class="n">28 م²</td><td class="n"></td></tr>
+        <tr><td>دورات المياه والمصلى</td><td class="n">17 م²</td><td class="n"></td></tr>
+        <tr><td>حديقة الخضار، 5 أحواض مرتفعة</td><td class="n">42 م²</td><td class="n"></td></tr>
+        <tr><td>ركن الحيوانات مع المظلة وقن الدجاج</td><td class="n">65 م²</td><td class="n"></td></tr>
+        <tr><td>المواقف، 6 مواقف من جهة الشارع</td><td class="n">90 م²</td><td class="n"></td></tr>
+      </tbody>
+    </table></div>
+    <p>المباني المسقوفة تغطي حوالي 200 م²، أي ما يقارب 18% من الأرض. الباقي مفتوح أو مزروع أو مظلل.</p>
+
+    <h3>لماذا هذا التوزيع</h3>
+    <ul>
+      <li><strong>الطعام والحيوانات في طرفين متقابلين.</strong> المطبخ في المقدمة يميناً بجانب الشارع لاستلام البضائع. الحيوانات في أقصى الزاوية الخلفية، وبينها وبين أي طاولة حديقة الخضار وصف من أشجار الفاكهة.</li>
+      <li><strong>التنور هو العرض.</strong> ركن الخبز يفتح مباشرة على الحوش، فأول ما يراه الضيف ويشمه هو الخبز الطازج والشاي.</li>
+      <li><strong>خمس طرق للجلوس.</strong> صالة باردة للصيف، مظلة السعف لصباحات الشتاء، ليوان مظلل، مجالس خاصة للعائلات، وسطح للأمسيات. مطبخ واحد يخدمها كلها ضمن 25 متراً.</li>
+      <li><strong>هدوء تجاه الجيران.</strong> سور بارتفاع 2.4 م، وظهور مصمتة للمجالس، وزراعة على كل الأطراف. الموسيقى والإضاءة منخفضة وموجهة للداخل.</li>
+      <li><strong>مسار للأطفال.</strong> ملعب الرمل وأحواض الخضار وركن الحيوانات متجاورة في الخلف، على مرأى من المجالس وليوان الصالة.</li>
+    </ul>
+
+    <h3>الافتتاح على مراحل</h3>
+    <ul>
+      <li><strong>المرحلة الأولى، الفطور.</strong> المطبخ، ركن الخبز، مظلة الحوش، المجالس، الحيوانات والحديقة. الصالة تعمل كغرفة مكيفة.</li>
+      <li><strong>المرحلة الثانية، الغداء.</strong> إضافة مراوح رذاذ وستائر قماشية جانبية للمظلة، وركن شواء بجانب ركن الخبز.</li>
+      <li><strong>المرحلة الثالثة، العشاء.</strong> فتح جلسة السطح وإضافة الفوانيس وإضاءة النخيل (انظر العرض المسائي).</li>
+    </ul>
+
+    <h3>ما افترضته</h3>
+    <div class="note">
+      <ul>
+        <li>الأبعاد بالمتر. الشارع يمر بمحاذاة الضلعين 15.4 م و5.3 م كما أوضحت، فواجهة الأرض على الشارع حوالي 20 متراً فقط. هذا يحد المواقف داخل الأرض بـ 6 مواقف، والمواقف الإضافية تحتاج جانب الشارع أو أرضاً مجاورة.</li>
+        <li>اتجاه الشمال غير محدد في المخطط. الرياح في البحرين غالباً شمالية غربية، فالأفضل أن يكون ركن الحيوانات في الجهة التي تذهب إليها الرياح.</li>
+        <li>الزوايا مستنتجة من أطوال الأضلاع الستة في المخطط. مخطط المسّاح سيحدد الزوايا بدقة.</li>
+        <li>هذا نموذج تصوري للكتل. الارتدادات وعدد المواقف وتربية الحيوانات وتراخيص الأغذية تحتاج مراجعة البلدية ومكتب هندسي قبل متابعة التصميم.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+if(!window.THREE){document.getElementById('cardP').textContent='لم يتم تحميل مكتبة العرض ثلاثي الأبعاد. تحقق من الاتصال وأعد تحميل الصفحة.';return;}
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const stage=document.getElementById('stage'), labelsEl=document.getElementById('labels');
+
+/* ---------- scene ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,0.5,2000);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.08;
+controls.maxPolarAngle=Math.PI/2-0.03; controls.minDistance=6; controls.maxDistance=420;
+
+const hemi=new THREE.HemisphereLight(0xffffff,0xb9a988,0.55); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1d6,0.62);
+sun.position.set(-38,55,30); sun.target.position.set(2,0,-15); scene.add(sun,sun.target);
+sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:180}); sun.shadow.bias=-0.0006;
+
+/* ---------- materials ---------- */
+const L=c=>new THREE.MeshLambertMaterial({color:c});
+const M={
+  land:L(0xc4b48e), sand:L(0xe2d3ac), pave:L(0xd9cdb8), paveDark:L(0xbfae93), asphalt:L(0x5c5f61),
+  plaster:L(0xf4efe3), plaster2:L(0xe9e0cd), wall:L(0xeee6d3), timber:L(0x7a4a26), timberDark:L(0x5a3519),
+  teal:L(0x0f7c77), thatch:L(0xc9a45a), thatchDark:L(0xa98443), glass:new THREE.MeshLambertMaterial({color:0x35525a,emissive:0x000000}),
+  water:L(0x4fa6b3), soil:L(0x6b4a33), leaf:L(0x4f7d3a), leaf2:L(0x6d9a45), palm:L(0x3f6f37), trunk:L(0x7b5c3e),
+  farm:L(0x9db27a), farm2:L(0x8aa56b), house:L(0xe7e1d4), house2:L(0xd8cfbd), sadu:L(0xa32a2a), cushion:L(0xe8dcc0),
+  white:L(0xffffff), goat:L(0xefe7d8), goat2:L(0x8b6a4a), hen:L(0xb5522d), car1:L(0xdfe3e6), car2:L(0x3d4a57), car3:L(0x9a2e2e),
+  steel:L(0x8d9498), carGlass:L(0x35525a), line:L(0xf5f5f0),
+  lamp:new THREE.MeshBasicMaterial({color:0xffe2a8})
+};
+
+/* ---------- helpers (x across, D depth from road; three z = -D) ---------- */
+function add(m,cast=true){m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;}
+function box(x0,x1,D0,D1,y0,y1,mat,cast=true){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,D1-D0),mat);
+  m.position.set((x0+x1)/2,(y0+y1)/2,-(D0+D1)/2);return add(m,cast);}
+function seg(x0,D0,x1,D1,y0,y1,t,mat,cast=true){
+  const dx=x1-x0,dD=D1-D0,len=Math.hypot(dx,dD);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(len,y1-y0,t),mat);
+  m.position.set((x0+x1)/2,(y0+y1)/2,-(D0+D1)/2);m.rotation.y=Math.atan2(dD,dx);return add(m,cast);}
+function poly(pts,y,mat){
+  const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),mat);m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;scene.add(m);return m;}
+function cyl(x,D,r,y0,y1,mat,segs=16,rTop){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(rTop===undefined?r:rTop,r,y1-y0,segs),mat);
+  m.position.set(x,(y0+y1)/2,-D);return add(m);}
+function grp(x,D,rot){const g=new THREE.Group();g.position.set(x,0,-D);g.rotation.y=rot||0;scene.add(g);return g;}
+function gbox(g,w,h,d,x,y,z,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;}
+
+const frondGeo=new THREE.ConeGeometry(0.42,3,4);frondGeo.translate(0,1.5,0);
+function palm(x,D,h=6.5,simple=false){
+  const g=grp(x,D,Math.random()*6);
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.26,h,7),M.trunk);t.position.y=h/2;t.castShadow=true;g.add(t);
+  if(simple){const c=new THREE.Mesh(new THREE.SphereGeometry(2,7,5),M.palm);c.scale.y=0.45;c.position.y=h;c.castShadow=true;g.add(c);return g;}
+  for(let i=0;i<10;i++){
+    const f=new THREE.Mesh(frondGeo,i%2?M.palm:M.leaf);f.scale.set(1,1,0.12);
+    const p=new THREE.Group();p.position.y=h;p.rotation.y=i*Math.PI/5;
+    f.rotation.z=-(i%2?1.05:1.45);p.add(f);f.castShadow=true;g.add(p);}
+  return g;}
+function tree(x,D,r=1.2,h=1.6,mat=M.leaf2){
+  cyl(x,D,0.1,0,h,M.trunk,6);
+  const c=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),mat);c.position.set(x,h+r*0.7,-D);add(c);}
+function tableSet(x,D,y=0,seats=4){
+  const g=grp(x,D);g.position.y=y;
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.06,14),M.timber);top.position.y=0.75;top.castShadow=true;g.add(top);
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.72,6),M.timberDark);leg.position.y=0.36;g.add(leg);
+  for(let i=0;i<seats;i++){const a=i*2*Math.PI/seats+0.78;
+    const s=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.45,8),M.cushion);s.position.set(Math.cos(a)*0.92,0.225,Math.sin(a)*0.92);s.castShadow=true;g.add(s);}
+  return g;}
+function lantern(x,D,y){const m=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6),M.lamp);m.position.set(x,y,-D);scene.add(m);return m;}
+
+/* ---------- context: land, road, neighbours ---------- */
+const land=new THREE.Mesh(new THREE.PlaneGeometry(900,900),M.land);land.rotation.x=-Math.PI/2;land.position.y=-0.06;land.receiveShadow=true;scene.add(land);
+box(-200,200,-11,-3.6,-0.05,0.0,M.asphalt,false);
+for(let x=-190;x<190;x+=8) box(x,x+3,-7.4,-7.2,0,0.01,M.line,false);
+poly([[-9,-3.6],[18,-3.6],[16,0.1],[0.6,0.1],[-4.54,-1.2]],0.005,M.paveDark);
+// farms to the right and behind
+[[28,60,-1,30,M.farm],[27,60,36,62,M.farm2],[-10,22,39,66,M.farm],[64,96,2,40,M.farm2]].forEach(f=>box(f[0],f[1],f[2],f[3],-0.04,0.02,f[4],false));
+for(let x=33;x<60;x+=7)for(let D=3;D<28;D+=7)palm(x,D,5.5+Math.random()*2,true);
+for(let x=-6;x<20;x+=7)for(let D=43;D<64;D+=7)palm(x,D,5.5+Math.random()*2,true);
+for(let x=31;x<58;x+=9)for(let D=40;D<60;D+=8)tree(x,D,1.8,1.5,M.leaf);
+// neighbouring houses on the left
+[[-46,-33,-1,11,7],[-44,-30,20,32,7.5],[-32,-19,40,52,4],[-64,-52,6,20,4],[-62,-50,26,40,7.5]].forEach((h,i)=>{
+  box(h[0],h[1],h[2],h[3],0,h[4],i%2?M.house:M.house2);
+  box(h[0]-0.2,h[1]+0.2,h[2]-0.2,h[3]+0.2,h[4],h[4]+0.5,M.plaster2);
+  box(h[0]-3,h[1]+3,h[2]-2,h[3]+2,-0.04,0.03,M.paveDark,false);});
+[[-40,-26],[-14,0],[12,26],[38,52]].forEach((h,i)=>{box(h[0],h[1],-30,-18,0,i%2?7:4.2,i%2?M.house2:M.house);});
+
+/* ---------- plot: road side is the 15.4 m + 5.3 m frontage ---------- */
+const PLOT=[[16,0],[0.6,0],[-4.54,-1.3],[-22.68,17.19],[-11.93,34.3],[23,26.91]];
+const SIDES=['15.4 م','5.3 م','25.9 م','20.2 م','35.7 م','27.8 م'];
+poly(PLOT,0,M.sand);
+const WH=2.4, WT=0.28;
+const lx=D=>-4.54-(D+1.3)*0.981, rx=D=>16+0.26*D;
+seg(lx(6.5),6.5,PLOT[3][0],PLOT[3][1],0,WH,WT,M.wall);
+seg(PLOT[3][0],PLOT[3][1],PLOT[4][0],PLOT[4][1],0,WH,WT,M.wall);
+seg(PLOT[4][0],PLOT[4][1],PLOT[5][0],PLOT[5][1],0,WH,WT,M.wall);
+seg(PLOT[5][0],PLOT[5][1],rx(6.5),6.5,0,WH,WT,M.wall);
+seg(lx(6.5),6.5,-7,6.5,0,WH,WT,M.wall);
+seg(-2.2,6.5,13,6.5,0,WH,WT,M.wall);
+seg(-4.54,-1.3,lx(6.5),6.5,0,0.4,0.2,M.wall);seg(16,0,rx(6.5),6.5,0,0.4,0.2,M.wall);
+
+/* ---------- 1 arrival and parking ---------- */
+poly([[-4.3,-1.0],[0.6,0.1],[16,0.1],[17.6,6.3],[-11.8,6.3]],0.03,M.paveDark);
+for(let i=0;i<=6;i++) box(-2.4+i*2.5-0.05,-2.4+i*2.5+0.05,0.6,5.9,0.04,0.05,M.line,false);
+[[0,M.car1],[1,M.car2],[3,M.car3],[5,M.car1]].forEach(c=>{const x=-2.4+c[0]*2.5+1.25;
+  box(x-0.9,x+0.9,1.1,5.4,0.25,0.95,c[1]);box(x-0.8,x+0.8,2.2,4.4,0.95,1.5,M.carGlass);});
+// gateway
+box(-7,-6.1,6.0,7.0,0,4.3,M.plaster);box(-3.1,-2.2,6.0,7.0,0,4.3,M.plaster);
+box(-7,-2.2,6.0,7.0,3.3,4.6,M.plaster);box(-7.2,-2.0,5.9,7.1,4.6,4.8,M.timber);
+for(let x=-6.9;x<-2.3;x+=0.75) box(x,x+0.4,6.0,7.0,4.8,5.15,M.plaster);
+{const g1=grp(-6.1,6.5,-1.25);gbox(g1,1.5,3.1,0.1,0.75,1.6,0,M.teal);const g2=grp(-3.1,6.5,1.25);gbox(g2,1.5,3.1,0.1,-0.75,1.6,0,M.teal);}
+palm(-8.4,4,6);palm(-9.9,5.5,5.2);
+// service gate
+box(13,rx(6.5),6.4,6.6,0,2.0,M.timberDark);
+
+/* ---------- 13 service yard, 2 kitchen, 3 bread counter ---------- */
+box(8.5,17.6,6.7,10,0,0.04,M.paveDark,false);
+seg(8.5,6.5,8.5,10,0,2.2,0.2,M.wall);
+box(9,10.4,7.4,8.4,0,1.2,M.steel);box(10.8,12.2,7.4,8.4,0,1.2,M.steel);box(9,10,8.8,9.8,0,1.6,M.steel);
+box(8.5,17.5,10,18,0,4.2,M.plaster);
+box(8.3,17.7,9.8,18,4.2,4.75,M.plaster2);
+box(13.5,15.5,12,14,4.75,5.5,M.steel);cyl(15.5,16,0.35,4.75,6.4,M.steel,10);
+// wind tower
+box(8.5,10.8,15.7,18,0,9.6,M.plaster);
+box(8.3,11,15.5,18.2,9.6,9.9,M.timber);
+for(let i=0;i<3;i++){box(8.75+i*0.72,9.15+i*0.72,15.66,15.72,6.6,9.2,M.timberDark);box(8.47,8.53,15.95+i*0.7,16.35+i*0.7,6.6,9.2,M.timberDark);}
+// bread counter
+box(6.1,8.5,10.6,15.4,0,0.05,M.pave,false);
+box(8.46,8.54,11,15,1.05,2.5,M.timberDark);
+box(7.5,8.1,11,15,0,1.05,M.timber);
+box(6.1,8.5,10.6,15.4,2.9,3.05,M.timber);
+[[6.25,10.75],[6.25,15.25]].forEach(p=>cyl(p[0],p[1],0.09,0,2.9,M.timberDark,6));
+for(let D=10.7;D<15.4;D+=0.42) box(6,8.5,D,D+0.3,3.05,3.13,M.thatch);
+{const o=new THREE.Mesh(new THREE.SphereGeometry(0.75,12,8,0,Math.PI*2,0,Math.PI/2),M.plaster2);o.position.set(7.1,0,-9.7);o.scale.y=1.3;add(o);
+ cyl(7.1,9.7,0.28,0.9,1.0,M.timberDark,10);}
+
+/* ---------- 4 indoor hall, liwan, 5 roof terrace ---------- */
+box(6.5,19.5,18,26.3,0,4.8,M.plaster);
+seg(6.5,18,19.5,18,4.8,5.8,0.25,M.plaster2);seg(6.5,26.3,19.5,26.3,4.8,5.8,0.25,M.plaster2);
+seg(6.5,18,6.5,26.3,4.8,5.8,0.25,M.plaster2);seg(19.5,18,19.5,26.3,4.8,5.8,0.25,M.plaster2);
+for(let i=0;i<4;i++){const D=18.5+i*1.95; if(i===1){box(6.46,6.56,D+0.1,D+1.5,0,2.7,M.teal);}else box(6.46,6.56,D,D+1.6,0.5,3.0,M.glass);}
+box(3.9,6.5,18,26.3,0,0.12,M.pave,false);
+for(let i=0;i<5;i++) cyl(4.15,18.3+i*1.92,0.17,0.12,3.3,M.plaster2,10);
+box(3.8,6.5,18,26.3,3.3,3.55,M.timber);
+for(let D=18.1;D<26.3;D+=0.42) box(3.7,6.5,D,D+0.3,3.55,3.62,M.thatch);
+[19.4,23.4].forEach(D=>{const g=grp(5.2,D);gbox(g,0.9,0.4,1.6,0,0.35,0,M.cushion);gbox(g,0.9,0.12,1.6,0,0.6,0,M.sadu);});
+[[9,20.2],[13,20.2],[17,20.2],[9,24],[13,24],[17,24]].forEach(p=>tableSet(p[0],p[1],4.8));
+[[7.2,22.2],[18.8,22.2],[7.2,25.8],[18.8,25.8]].forEach(p=>cyl(p[0],p[1],0.08,4.8,7.6,M.timberDark,6));
+for(let D=22.3;D<25.9;D+=0.5) box(7,19,D,D+0.32,7.6,7.68,M.thatchDark);
+// stair to the roof along the side wall
+for(let i=0;i<24;i++) box(19.62,20.5,18.2+i*0.34,18.2+(i+1)*0.34,0,(i+1)*0.2,M.plaster2);
+
+/* ---------- 6 courtyard pergola ---------- */
+box(-2.7,5.7,8.1,17.5,0,0.05,M.pave,false);
+[-2.6,1.5,5.6].forEach(x=>[8.3,12.8,17.3].forEach(D=>cyl(x,D,0.11,0,3.1,M.timber,8)));
+[8.3,12.8,17.3].forEach(D=>box(-2.9,5.9,D-0.08,D+0.08,3.1,3.28,M.timberDark));
+for(let D=8;D<17.6;D+=0.42) box(-3,6,D,D+0.3,3.28,3.36,M.thatch);
+[-1.2,1.5,4.2].forEach(x=>[9.9,12.8,15.6].forEach(D=>tableSet(x,D,0.05)));
+// main walk from the gate and cross walk
+box(-6.6,-2.7,7,19.7,0,0.045,M.pave,false);
+box(-13,3.9,17.5,19.7,0,0.04,M.pave,false);
+box(-9.7,-8.2,19.7,26.2,0,0.04,M.pave,false);
+
+/* ---------- 7 fountain court ---------- */
+cyl(-4.6,13.2,2.6,0,0.06,M.pave,28);
+cyl(-4.6,13.2,1.8,0,0.45,M.plaster2,24);cyl(-4.6,13.2,1.55,0.3,0.47,M.water,24);
+cyl(-4.6,13.2,0.3,0.3,0.95,M.plaster,10);cyl(-4.6,13.2,0.55,0.95,1.02,M.plaster2,12);
+palm(-7.9,10.9,7.2);palm(-7.9,15.6,6.6);palm(-11,15,7.2);palm(-1.4,18.7,6.4);palm(4.7,7.4,6);palm(-14.2,18.6,6.4);
+[[-8.9,12.9],[-9.6,16.6],[-12.2,18.3]].forEach(p=>tableSet(p[0],p[1],0));
+
+/* ---------- 12 restrooms and prayer room ---------- */
+box(-12.6,-7.8,7.3,10.9,0,3.4,M.plaster);box(-12.8,-7.6,7.1,11.1,3.4,3.8,M.plaster2);
+box(-7.86,-7.76,7.7,8.6,0,2.2,M.teal);box(-7.86,-7.76,9.6,10.5,0,2.2,M.teal);
+
+/* ---------- 8 family majlis cabanas ---------- */
+const coneGeo=new THREE.ConeGeometry(2.75,1.4,4);
+function cabana(x,D,rot){
+  const g=grp(x,D,rot);
+  gbox(g,3.4,0.3,3.4,0,0.15,0,M.pave);
+  gbox(g,3.4,1.25,0.15,0,0.92,1.62,M.plaster);gbox(g,0.15,1.25,3.4,-1.62,0.92,0,M.plaster);gbox(g,0.15,1.25,3.4,1.62,0.92,0,M.plaster);
+  [[-1.55,-1.55],[1.55,-1.55],[-1.55,1.55],[1.55,1.55]].forEach(p=>gbox(g,0.14,2.5,0.14,p[0],1.55,p[1],M.timber));
+  const r=new THREE.Mesh(coneGeo,M.thatch);r.position.y=3.5;r.rotation.y=Math.PI/4;r.castShadow=true;g.add(r);
+  gbox(g,2.9,0.22,0.7,0,0.41,1.2,M.sadu);gbox(g,0.7,0.22,2.2,-1.2,0.41,-0.3,M.sadu);gbox(g,0.7,0.22,2.2,1.2,0.41,-0.3,M.sadu);
+  gbox(g,2.9,0.4,0.2,0,0.72,1.45,M.cushion);
+  gbox(g,1.0,0.25,1.0,0,0.43,-0.2,M.timber);
+  return g;}
+const aL=Math.atan2(-0.714,0.700), aB=Math.atan2(-0.847,-0.532);
+cabana(-14.2,12.3,aL);cabana(-18.2,16.3,aL);cabana(-16.8,21.6,aB);
+
+/* ---------- 9 kitchen garden ---------- */
+for(let i=0;i<5;i++){const x=-7.5+i*2.2;
+  box(x,x+1.6,20.3,24.2,0,0.4,M.timber);box(x+0.1,x+1.5,20.4,24.1,0.4,0.46,M.soil,false);
+  for(let D=20.7;D<24;D+=0.55){const m=new THREE.Mesh(new THREE.SphereGeometry(0.26,6,5),i%2?M.leaf:M.leaf2);m.position.set(x+0.45,0.6,-D);add(m);
+    const n=m.clone();n.position.x=x+1.15;add(n);}}
+// fruit trees as a buffer between hall and animals
+tree(-1.4,27.4,1.3,1.5);tree(0.9,29.4,1.2,1.5,M.leaf);tree(2.9,27.4,1.0,1.3);tree(-0.9,30.4,0.9,1.2,M.leaf);tree(5.2,28.6,1.0,1.3);
+
+/* ---------- 11 play sand ---------- */
+cyl(-12,22.6,1.9,0,0.1,M.white,24);cyl(-12,22.6,1.7,0.05,0.13,L(0xf1e2b6),24);
+{const g=grp(-12,22.6,0.4);gbox(g,0.1,2,0.1,-1,1,0,M.timber);gbox(g,0.1,2,0.1,1,1,0,M.timber);gbox(g,2.2,0.1,0.1,0,2,0,M.timber);
+ gbox(g,0.03,1.4,0.03,-0.3,1.3,0,M.steel);gbox(g,0.03,1.4,0.03,0.3,1.3,0,M.steel);gbox(g,0.7,0.05,0.25,0,0.6,0,M.teal);}
+
+/* ---------- 10 animal corner ---------- */
+const PAD=[[-15.6,26.2],[-3,26.2],[-3,31.3],[-11.6,33.1]];
+poly(PAD,0.02,L(0xc7b07a));
+function fence(a,b){const dx=b[0]-a[0],dD=b[1]-a[1],n=Math.max(1,Math.round(Math.hypot(dx,dD)/1.3));
+  for(let i=0;i<=n;i++) cyl(a[0]+dx*i/n,a[1]+dD*i/n,0.06,0,1.15,M.timber,6);
+  seg(a[0],a[1],b[0],b[1],0.45,0.53,0.05,M.timber);seg(a[0],a[1],b[0],b[1],0.9,0.98,0.05,M.timber);}
+fence(PAD[0],[-9.6,26.2]);fence([-8.3,26.2],PAD[1]);fence(PAD[1],PAD[2]);fence(PAD[2],PAD[3]);fence(PAD[3],PAD[0]);fence([-7.5,26.2],[-7.5,32.2]);
+box(-9.6,-8.3,26.17,26.23,0.2,1.05,M.teal);
+box(-11.6,-8.8,29.6,31.8,0,0.12,M.pave);[[-11.5,29.7],[-8.9,29.7],[-11.5,31.7],[-8.9,31.7]].forEach(p=>cyl(p[0],p[1],0.08,0,2.1,M.timber,6));
+{const m=box(-11.8,-8.6,29.4,32,2.1,2.25,M.thatchDark);m.rotation.z=0.08;}
+box(-6.5,-4.7,26.8,28,0.4,1.5,M.timber);box(-6.6,-4.6,26.7,28.1,1.5,1.62,M.thatchDark);
+[[-6.4,26.9],[-4.8,26.9],[-6.4,27.9],[-4.8,27.9]].forEach(p=>cyl(p[0],p[1],0.05,0,0.4,M.timberDark,5));
+function goat(x,D,rot,mat){const g=grp(x,D,rot);gbox(g,0.75,0.36,0.3,0,0.62,0,mat);gbox(g,0.26,0.24,0.2,0.48,0.85,0,mat);
+  [[-0.28,-0.1],[-0.28,0.1],[0.28,-0.1],[0.28,0.1]].forEach(p=>gbox(g,0.07,0.45,0.07,p[0],0.22,p[1],M.timberDark));}
+goat(-12.6,27.5,0.5,M.goat);goat(-10.6,28.6,2.2,M.goat2);goat(-12.4,29.5,-0.9,M.goat);goat(-9,27.3,1.2,M.goat2);goat(-8.6,29,3.4,M.goat);
+function hen(x,D){const m=new THREE.Mesh(new THREE.SphereGeometry(0.16,7,5),Math.random()>0.5?M.hen:M.white);m.position.set(x,0.2,-D);m.scale.set(1.2,1,0.9);add(m);}
+[[-6.6,28.8],[-5.2,29.5],[-4,28.4],[-3.8,27],[-6,30.3],[-4.6,30.5]].forEach(p=>hen(p[0],p[1]));
+box(-11.5,-10.4,26.6,26.9,0.15,0.4,M.steel);box(-10.6,-10,25.2,25.6,0,0.9,M.plaster2);
+
+/* edge planting */
+[[-19.6,19.4,0.9],[-15.6,24.6,0.9],[21.2,24.8,0.9],[12,28,1.0],[17,27,0.9],[-15.8,9.6,0.8],[-17.6,12.6,0.8]].forEach(p=>tree(p[0],p[1],p[2],1.2,M.leaf));
+palm(8.6,28.4,5.8);palm(-13.2,30.6,5.6);
+
+/* ---------- evening lights ---------- */
+const lamps=[];
+[[1.5,12.8,2.7],[-4.6,13.2,2.3],[-16.5,17,2.4],[13,22.2,6.9],[7.2,13,2.5],[5.2,22,2.9],[-9,21.5,2.2]].forEach(p=>{
+  const l=new THREE.PointLight(0xffc477,0,17,1.6);l.position.set(p[0],p[2],-p[1]);scene.add(l);lamps.push(l);});
+const bulbs=[];
+for(let x=-2.2;x<5.8;x+=1.6)[8.4,12.8,17.2].forEach(D=>bulbs.push(lantern(x,D,2.95)));
+for(let x=7.4;x<19;x+=1.5)[18.3,22.2].forEach(D=>bulbs.push(lantern(x,D,7.35-(D<20?1.4:0))));
+[[-14.2,12.3],[-18.2,16.3],[-16.8,21.6]].forEach(p=>bulbs.push(lantern(p[0],p[1],2.6)));
+[[-6.55,5.9,3.0],[-2.65,5.9,3.0],[5.2,19.4,3.1],[5.2,23.4,3.1],[7.3,11.2,2.7],[7.3,14.8,2.7]].forEach(p=>bulbs.push(lantern(p[0],p[1],p[2])));
+
+let evening=false;
+function setMood(){
+  if(evening){scene.background=new THREE.Color(0x18203a);scene.fog=new THREE.Fog(0x18203a,120,620);
+    hemi.intensity=0.36;hemi.color.set(0x8fa2d6);hemi.groundColor.set(0x2a2a33);sun.intensity=0.22;sun.color.set(0xa9bcff);
+    lamps.forEach(l=>l.intensity=1.7);M.glass.emissive.set(0xffb85a);M.glass.color.set(0x8a6a3a);bulbs.forEach(b=>b.visible=true);}
+  else{scene.background=new THREE.Color(0xd3e6ea);scene.fog=new THREE.Fog(0xd3e6ea,170,780);
+    hemi.intensity=0.55;hemi.color.set(0xffffff);hemi.groundColor.set(0xb9a988);sun.intensity=0.62;sun.color.set(0xfff1d6);
+    lamps.forEach(l=>l.intensity=0);M.glass.emissive.set(0x000000);M.glass.color.set(0x35525a);bulbs.forEach(b=>b.visible=false);}
+}
+
+/* ---------- zones ---------- */
+const Z=[
+ {id:'arrival',name:'المدخل والمواقف',a:[-4.6,6.2,5.4],v:[3,4,16,-15,30],meta:'6 مواقف · بوابة بعرض 4 م',
+  text:'تقف السيارات في المقدمة خارج السور. يدخل الضيوف مشياً من بوابة عالية مجصصة بأبواب خشبية خضراء مزرقة، فيبقى الحوش هادئاً وخالياً من السيارات. التوريد يدخل من بوابة منفصلة في أقصى اليمين.'},
+ {id:'kitchen',name:'المطبخ',a:[13,13.5,5.2],v:[12,13,13,35,38],meta:'72 م² · مخازن، غرفة تبريد، غرفة عاملين',
+  text:'مطبخ واحد في المقدمة يميناً بجانب الشارع، يخدم كل المقاعد ضمن 25 متراً. خلفه ساحة الخدمات، فلا تمر البضائع ولا النفايات بين الضيوف. برج الهواء فوقه هو العلامة التي يراها الناس من الشارع.'},
+ {id:'bread',name:'ركن الخبز الحي',a:[7.2,13,3.5],v:[6.5,13,8,-60,22],meta:'12 م² · تنور وركن شاي',
+  text:'قلب الفطور البحريني. الخباز يعمل على التنور أمام الضيوف، والخبز وشاي الكرك والبيض تخرج من الكاونتر مباشرة إلى الحوش.'},
+ {id:'hall',name:'الصالة الداخلية والليوان',a:[13,22,5.6],v:[9,22,14,-75,26],meta:'108 م² · 60 مقعداً في الداخل و12 في الليوان',
+  text:'الغرفة الباردة للصيف ولمن يفضل الجلوس في الداخل. واجهتها الزجاجية تطل عبر ليوان مظلل على الحديقة، فتشعر أنك في المزرعة حتى وأنت في الداخل.'},
+ {id:'roof',name:'جلسة السطح',a:[13,22,8.2],v:[13,22,13,-150,35],meta:'40 مقعداً · تفتح في المرحلة الثانية',
+  text:'لأمسيات الشتاء عند بدء الغداء والعشاء. تلتقط النسيم وتطل على النخيل والمزارع المجاورة. الدرج يصعد بمحاذاة الجدار الجانبي، فيكفي الآن تجهيز الهيكل الإنشائي لها.'},
+ {id:'pergola',name:'جلسات الحوش',a:[1.5,12.8,3.9],v:[1.5,12.8,12,-25,30],meta:'48 مقعداً · 36 تحت مظلة السعف و12 عند النافورة',
+  text:'الجلسة الرئيسية للفطور. مظلة خشبية مسقوفة بسعف النخيل (عريش) تعطي ظلاً مخططاً وتسمح بخروج الحرارة. مع مراوح الرذاذ والستائر القماشية تصلح ثمانية أشهر في السنة.'},
+ {id:'fountain',name:'ساحة النافورة',a:[-4.6,13.2,1.6],v:[-4.6,13.2,11,15,30],meta:'أول مشهد من البوابة',
+  text:'أول ما يراه الضيف عند الدخول: ماء ونخيل عالٍ ورائحة الخبز. صوت الماء يلطف الجو ويغطي على الأحاديث، فتشعر كل طاولة بالخصوصية.'},
+ {id:'cabanas',name:'مجالس العائلات',a:[-16.5,16.5,4.4],v:[-15.5,17,12,70,28],meta:'3 مجالس · 6 أشخاص لكل مجلس، جلسة أرضية',
+  text:'غرف خاصة للعائلات، مرتفعة درجة ومغلقة من ثلاث جهات، بمساند بنقشة السدو وطاولة منخفضة. ظهورها المصمتة جهة الجيران وجهتها المفتوحة على الحوش والأطفال.'},
+ {id:'garden',name:'حديقة الخضار',a:[-2.3,22.2,1.4],v:[-2.3,22.5,10,-10,40],meta:'42 م² · 5 أحواض مرتفعة',
+  text:'أعشاب وطماطم وجرجير وفلفل في أحواض مرتفعة بجانب الطاولات. يرى الضيوف مصدر طعامهم ويشارك الأطفال في القطف. وهي أيضاً الحاجز الأخضر أمام الحيوانات.'},
+ {id:'animals',name:'ركن الحيوانات',a:[-9,28.8,2.6],v:[-9,29,12,30,32],meta:'65 م² · ماعز ودجاج، مظلة وقن',
+  text:'ركن صغير ونظيف في أقصى الزاوية الخلفية، أبعد نقطة عن الشارع والمطبخ. عند بابه مغسلة لليدين. يفضل عدد قليل: نحو خمس ماعز واثنتي عشرة دجاجة.'},
+ {id:'play',name:'ملعب الرمل',a:[-12,22.6,2.6],v:[-12,22.6,9,40,35],meta:'على مرأى من المجالس',
+  text:'دائرة رمل ناعم مع أرجوحة بين الحديقة والحيوانات. يراقب الأهل أطفالهم من المجالس أو الحوش دون مغادرة الطاولة.'},
+ {id:'wc',name:'دورات المياه والمصلى',a:[-10.2,9.1,4.2],v:[-10,9.5,10,50,32],meta:'17 م²',
+  text:'عند المدخل يساراً، بعيدة عن الطعام وسهلة الوصول. تشمل دورة مياه لذوي الاحتياجات، ركناً لتغيير حفاضات الأطفال ومصلى صغيراً.'},
+ {id:'service',name:'ساحة الخدمات',a:[13,8.5,2.6],v:[13,8,10,20,45],meta:'28 م² · حاويات، غاز، توريد',
+  text:'مسورة ولها بوابة من الشارع. أسطوانات الغاز والنفايات والتوريد تبقى هنا بعيداً عن أنظار الضيوف ودون المرور بالحوش.'}
+];
+const pins=[],chipsEl=document.getElementById('chips');
+function chip(label,cls,fn,num){const b=document.createElement('button');b.className='chip '+cls;b.innerHTML=(num?'<i>'+num+'</i>':'')+label;b.onclick=fn;chipsEl.appendChild(b);return b;}
+const viewChips={
+  over:chip('نظرة عامة','view',()=>goView('over')),
+  plan:chip('مسقط علوي','view',()=>goView('plan')),
+  walk:chip('من البوابة','view',()=>goView('walk'))};
+Z.forEach((z,i)=>{
+  z.n=i+1;z.pos=new THREE.Vector3(z.a[0],z.a[2],-z.a[1]);
+  const p=document.createElement('button');p.className='pin';p.innerHTML='<b>'+z.n+'</b><span>'+z.name+'</span>';p.setAttribute('aria-label',z.name);
+  p.onclick=()=>selectZone(z);labelsEl.appendChild(p);z.pin=p;
+  z.chip=chip(z.name,'',()=>selectZone(z),z.n);});
+const dims=PLOT.map((p,i)=>{const q=PLOT[(i+1)%6],mx=(p[0]+q[0])/2,mD=(p[1]+q[1])/2;
+  let nx=q[1]-p[1],nD=-(q[0]-p[0]);const l=Math.hypot(nx,nD);nx/=l;nD/=l;
+  const cx=0,cD=17;if((mx-cx)*nx+(mD-cD)*nD<0){nx=-nx;nD=-nD;}
+  const e=document.createElement('div');e.className='dim';e.textContent=SIDES[i];labelsEl.appendChild(e);
+  return {el:e,pos:new THREE.Vector3(mx+nx*1.6,0.5,-(mD+nD*1.6))};});
+
+/* ---------- camera moves ---------- */
+function viewDist(r){const v=THREE.MathUtils.degToRad(camera.fov),h=2*Math.atan(Math.tan(v/2)*camera.aspect);return r/Math.sin(Math.min(v,h)/2);}
+let fly=null;
+function flyTo(target,pos){
+  if(reduce){camera.position.copy(pos);controls.target.copy(target);return;}
+  fly={t0:performance.now(),p0:camera.position.clone(),q0:controls.target.clone(),p1:pos,q1:target};}
+function orbitPos(tx,tD,ty,r,az,el){const d=viewDist(r),a=az*Math.PI/180,e=el*Math.PI/180;
+  return new THREE.Vector3(tx+d*Math.cos(e)*Math.sin(a),ty+d*Math.sin(e),-tD+d*Math.cos(e)*Math.cos(a));}
+function mark(id){Z.forEach(z=>{z.pin.classList.toggle('on',z.id===id);z.chip.classList.toggle('on',z.id===id);});
+  Object.keys(viewChips).forEach(k=>viewChips[k].classList.toggle('on',k===id));}
+function setCard(t,m,p){cardT.textContent=t;cardM.textContent=m;cardP.textContent=p;}
+const INTRO=[cardT.textContent,cardM.textContent,cardP.textContent];
+function goView(k,instant){
+  mark(k);let t,p;
+  if(k==='plan'){t=new THREE.Vector3(0,0,-15.5);p=new THREE.Vector3(0,viewDist(27),-15.3);setCard('مسقط علوي','الأضلاع بالمتر: 15.4 · 5.3 · 25.9 · 20.2 · 35.7 · 27.8','الشارع يمر بمحاذاة الضلعين 15.4 م و5.3 م في أسفل هذا المنظر. المباني على الحد المستقيم يميناً، والحوش المفتوح يتسع نحو اليسار والخلف.');}
+  else if(k==='walk'){t=new THREE.Vector3(-2,1.6,-17);p=new THREE.Vector3(-4.6,1.75,-3.6);setCard('الدخول من البوابة','بمستوى النظر، 1.75 م','من البوابة ترى النافورة والنخيل أمامك، وطاولات المظلة على يمينك، والمجالس على يسارك. المطبخ والصالة في الخلفية.');}
+  else{t=new THREE.Vector3(0,0,-16);p=orbitPos(0,16,0,27,-30,34);setCard(INTRO[0],INTRO[1],INTRO[2]);}
+  if(instant){camera.position.copy(p);controls.target.copy(t);}else flyTo(t,p);
+  try{history.replaceState(null,'','#'+k);}catch(e){}}
+function selectZone(z){mark(z.id);setCard(z.n+'. '+z.name,z.meta,z.text);
+  flyTo(new THREE.Vector3(z.v[0],z.a[2]*0.4,-z.v[1]),orbitPos(z.v[0],z.v[1],z.a[2]*0.4,z.v[2],z.v[3],z.v[4]));
+  z.chip.scrollIntoView({inline:'center',block:'nearest',behavior:reduce?'auto':'smooth'});}
+
+/* ---------- ui ---------- */
+const btnEve=document.getElementById('btnEve'),btnLab=document.getElementById('btnLab'),sheet=document.getElementById('sheet');
+btnEve.onclick=()=>{evening=!evening;btnEve.setAttribute('aria-pressed',evening);setMood();};
+btnLab.onclick=()=>{const on=document.body.classList.toggle('nolabels');btnLab.setAttribute('aria-pressed',!on);};
+document.getElementById('btnBrief').onclick=()=>sheet.classList.add('open');
+document.getElementById('btnClose').onclick=()=>sheet.classList.remove('open');
+sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.remove('open');});
+addEventListener('keydown',e=>{if(e.key==='Escape')sheet.classList.remove('open');});
+
+/* ---------- loop ---------- */
+let W=0,H=0;
+function resize(){W=stage.clientWidth;H=stage.clientHeight;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();}
+const v3=new THREE.Vector3();
+function place(el,pos){v3.copy(pos).project(camera);
+  if(v3.z>1||v3.z<-1){el.style.transform='translate(-999px,-999px)';return;}
+  el.style.transform='translate('+((v3.x*0.5+0.5)*W).toFixed(1)+'px,'+((-v3.y*0.5+0.5)*H).toFixed(1)+'px) translate(-12px,-12px)';}
+function frame(now){
+  if(fly){let k=Math.min(1,(now-fly.t0)/1100);k=k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    camera.position.lerpVectors(fly.p0,fly.p1,k);controls.target.lerpVectors(fly.q0,fly.q1,k);if(k>=1)fly=null;}
+  controls.update();renderer.render(scene,camera);
+  Z.forEach(z=>place(z.pin,z.pos));dims.forEach(d=>place(d.el,d.pos));
+  requestAnimationFrame(frame);}
+renderer.domElement.addEventListener('pointerdown',()=>{fly=null;});
+addEventListener('resize',resize);
+resize();setMood();
+const start=(location.hash||'').slice(1);
+if(start==='evening'){evening=true;btnEve.setAttribute('aria-pressed',true);setMood();}
+goView(start==='plan'||start==='walk'?start:'over',true);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
